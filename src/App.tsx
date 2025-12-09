@@ -10,6 +10,16 @@ export default function WordPronunciator() {
   const [isWordVisible, setIsWordVisible] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // Ensure voices are loaded
+  useEffect(() => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.addEventListener('voiceschanged', () => {
+        window.speechSynthesis.getVoices();
+      });
+    }
+  }, []);
+
   const shuffleArray = (array: string[]) => {
     const shuffled = [...array];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -23,8 +33,25 @@ export default function WordPronunciator() {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(word);
-      utterance.rate = 0.8;
+      utterance.rate = 0.85;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
       utterance.lang = 'en-US';
+
+      // Try to use a higher quality voice if available
+      const voices = window.speechSynthesis.getVoices();
+      const preferredVoice = voices.find(voice =>
+        voice.lang.startsWith('en-') &&
+        (voice.name.includes('Premium') ||
+         voice.name.includes('Enhanced') ||
+         voice.name.includes('Natural') ||
+         voice.localService === false)
+      ) || voices.find(voice => voice.lang.startsWith('en-'));
+
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+
       window.speechSynthesis.speak(utterance);
     }
   };
