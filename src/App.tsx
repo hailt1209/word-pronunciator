@@ -7,6 +7,7 @@ export default function WordPronunciator() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isStarted, setIsStarted] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [isWordVisible, setIsWordVisible] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const shuffleArray = (array: string[]) => {
@@ -52,6 +53,7 @@ export default function WordPronunciator() {
     if (currentIndex < words.length - 1) {
       const nextIndex = currentIndex + 1;
       setCurrentIndex(nextIndex);
+      setIsWordVisible(false);
       speakWord(words[nextIndex]);
     } else {
       setIsComplete(true);
@@ -73,15 +75,32 @@ export default function WordPronunciator() {
   };
 
   useEffect(() => {
-    const handleKeyPress = (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && isStarted && !isComplete) {
         e.preventDefault();
         handleNext();
+      } else if (e.key === ' ' && isStarted && !isComplete) {
+        e.preventDefault();
+        handleRepeat();
+      } else if ((e.key === 's' || e.key === 'S') && isStarted && !isComplete) {
+        e.preventDefault();
+        setIsWordVisible(true);
       }
     };
 
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if ((e.key === 's' || e.key === 'S') && isStarted && !isComplete) {
+        e.preventDefault();
+        setIsWordVisible(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
   }, [isStarted, isComplete, currentIndex, words]);
 
   if (!isStarted) {
@@ -99,7 +118,7 @@ export default function WordPronunciator() {
               </div>
 
               <p className="text-gray-600 mb-6 text-base sm:text-lg leading-relaxed">
-                Enter your words (one per line), and I'll shuffle them randomly and pronounce each one. Press Enter to hear the next word.
+                Enter your words (one per line), and I'll shuffle them randomly and pronounce each one. Press Space to repeat or Enter for the next word.
               </p>
 
               <textarea
@@ -134,11 +153,11 @@ export default function WordPronunciator() {
                     <div className="text-gray-500 text-sm mb-2">
                       Word {currentIndex + 1} of {words.length}
                     </div>
-                    <div className="text-6xl font-bold text-indigo-600 mb-6 py-8">
-                      {words[currentIndex]}
+                    <div className="text-6xl font-bold text-indigo-600 mb-6 py-8 min-h-[120px] flex items-center justify-center">
+                      {isWordVisible ? words[currentIndex] : '***'}
                     </div>
                     <div className="text-gray-600 mb-4">
-                      Press <kbd className="px-3 py-1 bg-gray-100 border border-gray-300 rounded text-sm font-mono">Enter</kbd> for next word
+                      Press <kbd className="px-3 py-1 bg-gray-100 border border-gray-300 rounded text-sm font-mono">Space</kbd> to repeat or <kbd className="px-3 py-1 bg-gray-100 border border-gray-300 rounded text-sm font-mono">Enter</kbd> for next word
                     </div>
                   </div>
 
